@@ -3,8 +3,7 @@ name: Auto Merge & Build
 # 定时把上游 Alpha 合并进本功能分支（仅临时合并用于构建，不改写分支历史），
 # 编译 + 测试通过后构建并推送 Docker 镜像；任一步失败则开 Issue 通知，不发布坏镜像。
 #
-# 所有私密信息（registry / 账号 / 密码 / 命名空间）均来自 GitHub Secrets，
-# 本文件不含任何私密值，可安全放在公开仓库。
+# 镜像发布到 ghcr.io/<仓库所有者>/<仓库名>，使用 GitHub 自动提供的 GITHUB_TOKEN 登录。
 
 on:
   schedule:
@@ -20,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read      # 本 job 不开 Issue，开 Issue 由 notify-on-failure 负责
+      packages: write     # 允许推送镜像到 GHCR
     steps:
       - name: Checkout 功能分支
         uses: actions/checkout@v7
@@ -71,16 +71,18 @@ jobs:
           go test -count=1 \
             ./listener/... ./config/... ./constant/...
 
-      - name: 登录镜像仓库
+      - name: 设置 GHCR 镜像名
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - name: 登录 GHCR
         uses: docker/login-action@v4
         with:
-          registry: ${{ secrets.ALIYUN_REGISTRY }}
-          username: ${{ secrets.ALIYUN_USERNAME }}
-          password: ${{ secrets.ALIYUN_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: 构建并推送镜像
         env:
-          IMAGE: ${{ secrets.ALIYUN_REGISTRY }}/${{ secrets.IMAGE_NAME }}
           PUSH: 'true'
           # 用两个真实存在的 commit 标识镜像（功能分支 tip + 上游 Alpha tip），
           # 替代 runner 内临时 merge commit 的 hash
