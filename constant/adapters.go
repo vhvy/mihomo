@@ -49,10 +49,12 @@ const (
 	Sudoku
 	Masque
 	TrustTunnel
+	Naive
 	ShadowQuic
 	OpenVPN
 	Tailscale
 	ZeroTier
+	EasyTier
 	GostRelay
 )
 
@@ -229,6 +231,8 @@ func (at AdapterType) String() string {
 		return "Masque"
 	case TrustTunnel:
 		return "TrustTunnel"
+	case Naive:
+		return "Naive"
 	case ShadowQuic:
 		return "ShadowQuic"
 	case OpenVPN:
@@ -237,6 +241,8 @@ func (at AdapterType) String() string {
 		return "Tailscale"
 	case ZeroTier:
 		return "ZeroTier"
+	case EasyTier:
+		return "EasyTier"
 	case GostRelay:
 		return "GostRelay"
 	case Relay:
