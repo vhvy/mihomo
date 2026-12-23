@@ -16,7 +16,7 @@ import (
 	"github.com/metacubex/mihomo/component/generator"
 	C "github.com/metacubex/mihomo/constant"
 	"github.com/metacubex/mihomo/constant/features"
-	"github.com/metacubex/mihomo/listener/inbound"
+	"github.com/metacubex/mihomo/listener"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -78,24 +78,23 @@ func wireGuardEndToEnd(t *testing.T, preSharedKey string) (out C.ProxyAdapter, s
 		NewDialerFn: func() C.Dialer { return &TestDialer{dialer: dialer.NewDialer(), ctx: ctx} },
 	}
 
-	inboundOptions := inbound.WireGuardOption{
-		BaseOption: inbound.BaseOption{
-			NameStr: "wireguard_inbound",
-			Listen:  "127.0.0.1",
-			Port:    "0",
-		},
-		PrivateKey: serverPrivateKey,
-		IP:         serverTunIP,
-		Peers: []inbound.WireGuardPeer{
-			{
-				PublicKey:    clientPublicKey,
-				PreSharedKey: preSharedKey,
-				AllowedIPs:   []string{clientTunIP + "/32"},
-			},
-		},
+	// Exercise the same listener registration and option decoding as a YAML config.
+	peer := map[string]any{
+		"public-key":  clientPublicKey,
+		"allowed-ips": []any{clientTunIP + "/32"},
 	}
-
-	in, err := inbound.NewWireGuard(&inboundOptions)
+	if preSharedKey != "" {
+		peer["pre-shared-key"] = preSharedKey
+	}
+	in, err := listener.ParseListener(map[string]any{
+		"name":        "wireguard_inbound",
+		"type":        "wireguard",
+		"listen":      "127.0.0.1",
+		"port":        0,
+		"private-key": serverPrivateKey,
+		"ip":          serverTunIP,
+		"peers":       []any{peer},
+	})
 	require.NoError(t, err)
 	require.NoError(t, in.Listen(tunnel))
 
